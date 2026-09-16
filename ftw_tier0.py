@@ -294,7 +294,9 @@ def _year_where(schema: Dict[str, str], year: int) -> str:
 
 
 def _bbox_where(bbox: Sequence[float]) -> str:
-    minx, miny, maxx, maxy = bbox
+    # float() first: numpy scalars (e.g. from GeoDataFrame.total_bounds) repr as
+    # "np.float64(1.0)" on numpy >= 2, which DuckDB cannot parse.
+    minx, miny, maxx, maxy = (float(v) for v in bbox)
     return " AND ".join([
         f"struct_extract(bbox, 'xmax') >= {minx!r}",
         f"struct_extract(bbox, 'xmin') <= {maxx!r}",

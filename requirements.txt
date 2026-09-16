@@ -1,0 +1,11 @@
+duckdb>=1.0
+geopandas>=1.0
+pyogrio>=0.7
+shapely>=2.0
+pyarrow>=14
+rasterio>=1.3
+pandas>=2.0
+numpy>=1.26
+# optional: YAML configs for run_ftw.py, and a RAM warning before long runs
+pyyaml>=6.0
+psutil>=5.9

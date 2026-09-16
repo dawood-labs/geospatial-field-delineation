@@ -1,0 +1,34 @@
+{
+  "input": {
+    "aoi_path": "data/my_aoi.gpkg",
+    "aoi_layer": null,
+    "aoi_name_field": null,
+    "country_code": "KE",
+    "year": 2025
+  },
+  "query": {
+    "bbox_buffer_deg": 0.01,
+    "dry_run": false
+  },
+  "refine": {
+    "clip_mode": "clip",
+    "min_acres": 0.25,
+    "max_acres": null,
+    "confidence_min": null,
+    "keep_null_confidence": true,
+    "explode_multipart": true
+  },
+  "output": {
+    "out_dir": "outputs/my_aoi_2025",
+    "formats": ["gpkg", "parquet"],
+    "write_mask": true,
+    "mask_res_m": 10,
+    "overwrite": false
+  },
+  "runtime": {
+    "memory_limit": "6GB",
+    "threads": null,
+    "cache_dir": null,
+    "force_refetch": false
+  }
+}
