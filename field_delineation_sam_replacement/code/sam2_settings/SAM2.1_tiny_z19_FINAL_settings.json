@@ -1,0 +1,83 @@
+{
+ "zoom": 19,
+ "status": "FINAL 2026-12-10 (z19 threshold tests); slower, person moved to z18 on 2026-12-11",
+ "common": {
+  "model": "SAM 2.1 tiny (sam2.1_hiera_tiny.pt), SAM2AutomaticMaskGenerator",
+  "nms": 0.7,
+  "crop_layers": 1,
+  "max_frac": 0.5,
+  "min_m2": 81,
+  "grow_m": 1.5,
+  "post": "corner step (da_regularize_a) + completion (da_complete) + clean_polygons.py --no-holes",
+  "pipeline": "local_run/sam2_pipeline.py via local_run/sam2_pipeline.sh (steps 00-12)",
+  "output_crs": "EPSG:4326"
+ },
+ "per_area": {
+  "punjab": {
+   "points": 24,
+   "tile": 1024,
+   "overlap": 128,
+   "points_batch": 64,
+   "pred_iou": 0.6,
+   "stability": 0.85,
+   "mask_threshold": 0.0
+  },
+  "okara": {
+   "points": 24,
+   "tile": 1536,
+   "overlap": 256,
+   "points_batch": 32,
+   "pred_iou": 0.6,
+   "stability": 0.85,
+   "mask_threshold": 0.0
+  },
+  "suphanburi": {
+   "points": 24,
+   "tile": 1536,
+   "overlap": 256,
+   "points_batch": 32,
+   "pred_iou": 0.6,
+   "stability": 0.85,
+   "mask_threshold": 0.0
+  },
+  "myanmar": {
+   "points": 32,
+   "tile": 1536,
+   "overlap": 256,
+   "points_batch": 32,
+   "pred_iou": 0.6,
+   "stability": 0.85,
+   "mask_threshold": 0.0
+  }
+ },
+ "command": "ZOOM=19 bash local_run/sam2_pipeline.sh <out> <site> --points 24 --tile 1536 --overlap 256 --points-batch 32 --grow-m 1.5 --min-m2 81  [Punjab: --tile 1024 --overlap 128 --points-batch 64; Myanmar: --points 32]  (output names then say z19)",
+ "measured_scores_final": {
+  "punjab": {
+   "cover": 0.901,
+   "shape_iou": 0.686,
+   "ref_iou_16": 0.81,
+   "ref_ok": "15/16"
+  },
+  "myanmar": {
+   "cover": 0.96,
+   "shape_iou": 0.744
+  },
+  "okara": {
+   "cover": 0.945,
+   "shape_iou": 0.619
+  },
+  "suphanburi": {
+   "cover": 0.931,
+   "shape_iou": 0.539
+  }
+ },
+ "measured_compute_s": {
+  "punjab": 37.7,
+  "myanmar": 167.1,
+  "okara": 323.7,
+  "suphanburi": 301.5,
+  "total_min": 13.8
+ },
+ "results": "D:\\syed_ahmad\\delineation_handover\\SAM2.1_tiny_PIPELINE_per-step_2026-12-10\\ and SAM2.1_tiny_THRESHOLD-TESTS_2026-12-10\\BEST_per_area\\",
+ "scores_note": "cover/shape = agreement with DA v2 final fields (not truth); ref = 16 hand-drawn Punjab fields (truth)"
+}

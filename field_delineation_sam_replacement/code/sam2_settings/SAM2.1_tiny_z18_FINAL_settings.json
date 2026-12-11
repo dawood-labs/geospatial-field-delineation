@@ -1,0 +1,89 @@
+{
+ "zoom": 18,
+ "status": "FINAL 2026-12-11 (tested ~25 settings on zoom 18)",
+ "common": {
+  "model": "SAM 2.1 tiny (sam2.1_hiera_tiny.pt), SAM2AutomaticMaskGenerator",
+  "nms": 0.7,
+  "crop_layers": 1,
+  "max_frac": 0.5,
+  "min_m2": 81,
+  "grow_m": 1.5,
+  "post": "corner step (da_regularize_a) + completion (da_complete) + clean_polygons.py --no-holes",
+  "pipeline": "local_run/sam2_pipeline.py via local_run/sam2_pipeline.sh (steps 00-12)",
+  "output_crs": "EPSG:4326"
+ },
+ "per_area": {
+  "punjab": {
+   "points": 32,
+   "tile": 1024,
+   "overlap": 128,
+   "points_batch": 64,
+   "pred_iou": 0.5,
+   "stability": 0.8,
+   "mask_threshold": 0.0
+  },
+  "okara": {
+   "points": 32,
+   "tile": 1024,
+   "overlap": 128,
+   "points_batch": 64,
+   "pred_iou": 0.5,
+   "stability": 0.8,
+   "mask_threshold": 0.0
+  },
+  "suphanburi": {
+   "points": 32,
+   "tile": 1024,
+   "overlap": 128,
+   "points_batch": 64,
+   "pred_iou": 0.5,
+   "stability": 0.8,
+   "mask_threshold": 0.0
+  },
+  "myanmar": {
+   "points": 32,
+   "tile": 1024,
+   "overlap": 128,
+   "points_batch": 64,
+   "pred_iou": 0.5,
+   "stability": 0.8,
+   "mask_threshold": -1.0
+  }
+ },
+ "command": "ZOOM=18 bash local_run/sam2_pipeline.sh <out> <site> --points 32 --pred-iou 0.50 --stability 0.80 --tile 1024 --overlap 128 --points-batch 64 --grow-m 1.5 --min-m2 81  [Myanmar-type: --mask-threshold -1.0]",
+ "measured_scores_final": {
+  "punjab": {
+   "cover": 0.949,
+   "shape_iou": 0.684,
+   "ref_iou_16": 0.728,
+   "ref_ok": "13/16"
+  },
+  "myanmar": {
+   "cover": 0.969,
+   "shape_iou": 0.737
+  },
+  "okara": {
+   "cover": 0.951,
+   "shape_iou": 0.665
+  },
+  "suphanburi": {
+   "cover": 0.951,
+   "shape_iou": 0.575
+  }
+ },
+ "measured_compute_s": {
+  "punjab": 36.6,
+  "myanmar": 82.5,
+  "okara": 184.0,
+  "suphanburi": 151.5,
+  "total_min": 7.6
+ },
+ "rejected": {
+  "points 48/64": "worse and slower",
+  "pred_iou 0.70 / stability 0.90": "lose real fields",
+  "crop_layers 2": "Punjab 0.785 but Okara 851 s",
+  "m2m": "worse"
+ },
+ "results": "D:\\syed_ahmad\\delineation_handover\\SAM2.1_tiny_z18_FINAL_per-step_2026-12-11\\",
+ "scores_note": "cover/shape = agreement with DA v2 final fields (not truth); ref = 16 hand-drawn Punjab fields (truth)"
+}

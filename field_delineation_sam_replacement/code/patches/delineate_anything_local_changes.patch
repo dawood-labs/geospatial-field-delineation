@@ -1,0 +1,148 @@
+diff --git a/methods/main/PolygonizationWorker.py b/methods/main/PolygonizationWorker.py
+index 3cbbd1a..e122d80 100644
+--- a/methods/main/PolygonizationWorker.py
++++ b/methods/main/PolygonizationWorker.py
+@@ -7,6 +7,7 @@ from affine import Affine
+ 
+ from osgeo import osr, ogr
+ 
++import os
+ import numpy as np
+ 
+ class PolygonizationWorker:
+@@ -21,6 +22,13 @@ class PolygonizationWorker:
+ 
+         array = instances[region_begin[0]:region_end[0], region_begin[1]:region_end[1]]
+ 
++        # LOCAL CHANGE (field_delineation_handover, 2026-11-19; rewritten 2026-12-09): with DA_DUMP_DIR set, write this
++        # piece of the model's own instance raster (field number per pixel; 0 = no field) as a GeoTIFF, so raster-first
++        # runs (local_run/run_aoi_raster.py) can use the model's mask instead of rasterizing polygons. Inactive otherwise.
++        dump_dir = os.environ.get("DA_DUMP_DIR")
++        if dump_dir:
++            PolygonizationWorker.dump_piece(dump_dir, array, vectorize_arg[0], offset_x, offset_y, srs_wkt)
++
+         srs = osr.SpatialReference()
+         srs.ImportFromWkt(srs_wkt)
+ 
+@@ -125,4 +133,16 @@ class PolygonizationWorker:
+         for ring in rings:
+             new_poly.AddGeometry(ring)
+ 
+-        return new_poly, total_area
+\ No newline at end of file
++        return new_poly, total_area
++
++    @staticmethod
++    def dump_piece(dump_dir, array, gt, offset_x, offset_y, srs_wkt):
++        """LOCAL CHANGE: one GeoTIFF per polygonized piece; values 0/1 (no field) and negative (background) -> 0."""
++        from osgeo import gdal
++        out = np.where(array > 1, array, 0).astype(np.int32)
++        x0 = gt[0] + offset_x * gt[1] + offset_y * gt[2]
++        y0 = gt[3] + offset_x * gt[4] + offset_y * gt[5]
++        path = os.path.join(dump_dir, f"piece_{offset_y:07d}_{offset_x:07d}.tif")
++        ds = gdal.GetDriverByName("GTiff").Create(path, out.shape[1], out.shape[0], 1, gdal.GDT_Int32, ["COMPRESS=DEFLATE", "TILED=YES"])
++        ds.SetGeoTransform((x0, gt[1], gt[2], y0, gt[4], gt[5])); ds.SetProjection(srs_wkt)
++        ds.GetRasterBand(1).WriteArray(out); ds.FlushCache(); ds = None
+diff --git a/methods/main/PostprocWorker.py b/methods/main/PostprocWorker.py
+index 6a0b63e..9a442a7 100644
+--- a/methods/main/PostprocWorker.py
++++ b/methods/main/PostprocWorker.py
+@@ -15,6 +15,14 @@ class PostprocWorker:
+         filter_mask = nodata[1, :, :]
+ 
+         for result in model_results:
++            if isinstance(result, dict) and result.get("light"):     # LOCAL CHANGE "LIGHT TILE" (see inference._light_result)
++                for field, (min_x, max_x, min_y, max_y) in zip(result["fields"], result["bboxes"]):
++                    fields.append(field)
++                    masks.append([clip_mask[min_y:max_y, min_x:max_x].copy(), filter_mask[min_y:max_y, min_x:max_x].copy()])
++                    bbox.append([min_x, max_x, min_y, max_y])
++                    ids.append(id_counter)
++                    id_counter += id_counter_increment
++                continue
+             if result.masks is None or len(result.masks) == 0:
+                 continue
+ 
+@@ -328,4 +336,4 @@ class PostprocWorker:
+     
+     @staticmethod
+     def is_natural_shape(contour, area, min_ratio):
+-        return True
+\ No newline at end of file
++        return True
+\ No newline at end of file
+diff --git a/methods/main/inference.py b/methods/main/inference.py
+index 9afb920..81c23a4 100644
+--- a/methods/main/inference.py
++++ b/methods/main/inference.py
+@@ -214,8 +214,9 @@ def execute(model_paths, config, verbose):
+         gdal.BuildVRT(image_path, src_tiffs)
+         bands = giant_config.get("image_bands") or config["data_loader"]["bands"]
+         pixel_m = analyser.get_pixel_size_meters(src_tiffs[0])
+-        if pixel_m < 1:
+-            logger.info("Giant filter skipped: it is made for 2.5-10 m imagery and is not applied below 1 m.")
++        # LOCAL CHANGE (2026-11-18; rewritten 2026-12-09): the 1 m limit is a config key (giant_filter.min_pixel_m)
++        if pixel_m < giant_config.get("min_pixel_m", 1):
++            logger.info("Giant filter skipped: it is made for 2.5-10 m imagery and is not applied below giant_filter.min_pixel_m (default 1 m).")
+         else:
+             # inference tile: 512 model px, i.e. 512 / scale image px
+             tile_m = 512 * analyser.pixel_size_x / analyser.scale
+@@ -324,11 +325,16 @@ def execute_delineation(models, planner, postproc_config, passes, dataloader_con
+                         model_results = []
+                         for model_args in pass_args["model_args"]:
+                             model = models[model_args["name"]]
+-                            prediction = model.predict(images_batch, conf=model_args["minimal_confidence"], half=model_args["use_half"] if device != 'cpu' else False, verbose=False, retina_masks=True)
++                            # LOCAL CHANGE (field_delineation_handover, 2026-11-18; rewritten 2026-12-09): the config may pass
++                            # more prediction settings (iou, max_det, imgsz, augment) and switch the mask clean-up off (clean_masks)
++                            extra_pred = {k: model_args[k] for k in ("iou", "max_det", "imgsz", "augment") if k in model_args}
++                            prediction = model.predict(images_batch, conf=model_args["minimal_confidence"], half=model_args["use_half"] if device != 'cpu' else False, verbose=False, retina_masks=True, **extra_pred)
+                             for result in prediction:
+                                 if result.masks is None or result.masks.data.shape[0] == 0:
+                                     continue
+-                                
++                                if not model_args.get("clean_masks", True):
++                                    continue
++
+                                 with torch.no_grad():
+                                     result.masks.data = -F.max_pool2d(-result.masks.data.float(), kernel_size=(3, 3), stride=1, padding=(1, 1))
+                                     result.masks.data = F.max_pool2d(result.masks.data, kernel_size=(3, 3), stride=1, padding=(1, 1))
+@@ -352,7 +358,14 @@ def execute_delineation(models, planner, postproc_config, passes, dataloader_con
+                                     if result[i].masks is not None:
+                                         global_field_counter += field_counter_increment * len(result[i].masks)
+ 
+-                            args = ([results[i].cpu() for results in model_results], nodata_batch[i], bounds_batch[i], id_counter)
++                            # LOCAL CHANGE "LIGHT TILE" (2026-11-20; rewritten 2026-12-09): send each mask cut to its box (+4 px,
++                            # the cut first_wave_postprocessing makes anyway) as uint8 numpy instead of the full 512 x 512 torch
++                            # masks; sharing the full tensors with the workers was 45 % of the run time at conf 0.05.
++                            # DA_NO_LIGHT=1 restores the original path.
++                            if os.environ.get("DA_NO_LIGHT") == "1":
++                                args = ([results[i].cpu() for results in model_results], nodata_batch[i], bounds_batch[i], id_counter)
++                            else:
++                                args = ([_light_result(results[i]) for results in model_results], nodata_batch[i], bounds_batch[i], id_counter)
+                             postproc_handler.put(args, images_batch[i])
+ 
+                         pbar_delineate.n = np.clip(region_counter + np.clip(float(dataloader.get_progress() + plan_entry_id) / len(plan), 0, 1), 0, num_regions)
+@@ -561,4 +574,22 @@ def warp_lclu(src, dst, sample_tiff, total_bounds, pixel_size, warp_options):
+         warped.SetMetadataItem("DA_SOURCE_KEY", source_key)
+         warped = None
+ 
+-    return temp_lclu_tiff_path
+\ No newline at end of file
++    return temp_lclu_tiff_path
++
++
++def _light_result(result):
++    """LIGHT TILE (local change): the parts of one YOLO result that first_wave_postprocessing needs, as small numpy
++    arrays: each mask cut to its box + 4 px (uint8) and the box as [min_x, max_x, min_y, max_y]."""
++    if result.masks is None or len(result.masks) == 0:
++        return {"light": True, "fields": [], "bboxes": []}
++    with torch.no_grad():
++        data = result.masks.data
++        xyxy = result.boxes.xyxy.cpu().numpy()
++        H, W = int(data.shape[1]), int(data.shape[2])
++        fields, bboxes = [], []
++        for j in range(data.shape[0]):
++            min_x = max(0, int(xyxy[j][0]) - 4); min_y = max(0, int(xyxy[j][1]) - 4)
++            max_x = min(W, int(np.ceil(xyxy[j][2])) + 4); max_y = min(H, int(np.ceil(xyxy[j][3])) + 4)
++            fields.append(data[j, min_y:max_y, min_x:max_x].to(torch.uint8).cpu().numpy())
++            bboxes.append([min_x, max_x, min_y, max_y])
++    return {"light": True, "fields": fields, "bboxes": bboxes}
