@@ -18,11 +18,20 @@ user paths are replaced by placeholders (`<workspace-bucket>`, `<production-buck
 | `code/sam2_pipeline.py` / `.sh` | SAM 2.1 tiny 12-step pipeline (raster per step, STEP08 raw and STEP12 final vectors, time per step) |
 | `code/sam2_settings/` | **Final SAM 2.1 tiny settings for zoom 18 and zoom 19** (JSON + README table) |
 | `code/sam2_eval.py`, `sam2_threshold_tests.sh`, `compare_final_pics.py` | SAM scoring against DA v2 and reference fields, tests, comparison pictures |
-| `code/mobilesam_check.py` | MobileSAM setup check (third candidate, started 2026-12-11) |
+| `code/mobilesam_check.py`, `msam_tests.sh`, `msam_round1-4.sh` | MobileSAM (third candidate): setup check and settings tests at zoom 17/18/19 |
+| `code/best3_gaps.sh`, `assemble_best_per_area.py`, `compare_best_pics.py`, `compare_models_pics.py` | Per-area best setting of all 3 models: missing tests, collecting the best outputs, comparison pictures |
+| `code/sam2_settings/PER_AREA_BEST.md` | **Final table: best setting, time and output per area for DA v2, SAM 2.1 tiny and MobileSAM (zoom 18)** |
 
-## Results in short (measured, see docs/PROGRESS.md)
+## Results in short (measured, see docs/PROGRESS.md and code/sam2_settings/PER_AREA_BEST.md)
 
-- DA v2 is the working candidate: Punjab reference IoU 0.843 (15/16 fields), about 6.4 s per 100 acres.
-- SAM 2.1 tiny, zoom 18 final settings: Punjab reference IoU 0.728 (13/16), about 4.5 x slower than DA v2;
-  zoom 19: 0.810 (15/16), about 7 x slower. Details in `code/sam2_settings/README.md`.
-- MobileSAM: installed and checked on one tile; full comparison not yet run.
+All at zoom 18. Zoom 19 was dropped (rare imagery, too much processing); zoom 17 is worse for every model.
+Punjab is scored against 16 hand-drawn fields (the only truth); other areas by agreement with DA v2.
+
+| Area | DA v2 | SAM 2.1 tiny | MobileSAM |
+|---|---|---|---|
+| Punjab | 23 s, ref IoU 0.842 (15/16) | 38 s, ref IoU 0.728 (13/16) | 47 s, ref IoU 0.759 (14/16) |
+| Myanmar | 23 s | 83 s | 58 s (takes part of the river) |
+| Okara | 33 s | 199 s | 153 s |
+| Suphan Buri | 31 s | 156 s | 98 s |
+
+DA v2 (default conf 0.12, imgsz 416) stays the most accurate and the fastest in every area.

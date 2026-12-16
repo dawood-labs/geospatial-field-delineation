@@ -16,3 +16,5 @@
 
 Details and exact commands: `SAM2.1_tiny_z18_FINAL_settings.json`, `SAM2.1_tiny_z19_FINAL_settings.json`.
 cover/shape = agreement with DA v2 final fields (not truth); Punjab ref = 16 hand-drawn fields.
+
+MobileSAM (2026-12-14): `MobileSAM_z18_FINAL_settings.json` - z18, points 32, crop 1 downscale 2, pred_iou 0.40, stability 0.75, nms 0.5; 4 areas in 4.9 min (SAM 2.1 tiny z18 7.7 min, DA v2 z18 1.8 min); Myanmar: use SAM 2.1 tiny.

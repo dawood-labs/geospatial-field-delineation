@@ -1,0 +1,49 @@
+{
+ "model": "MobileSAM (mobile_sam.pt, ChaoningZhang/MobileSAM f706ad9), SamAutomaticMaskGenerator, fp16",
+ "zoom": 18,
+ "status": "FINAL 2026-12-14 (28 settings tested at z18; best at z17/z19 too)",
+ "setting_n5": {
+  "points": 32,
+  "crop_layers": 1,
+  "crop_downscale": 2,
+  "pred_iou": 0.4,
+  "stability": 0.75,
+  "nms": 0.5,
+  "tile": 1024,
+  "overlap": 128,
+  "points_batch": 64,
+  "min_m2": 81,
+  "grow_m": 1.5,
+  "post": "corners + completion + clean"
+ },
+ "command": "ZOOM=18 bash local_run/sam2_pipeline.sh <out> <site> --model mobilesam --points 32 --pred-iou 0.40 --stability 0.75 --nms 0.5 --crop-downscale 2 --tile 1024 --overlap 128 --points-batch 64 --grow-m 1.5 --min-m2 81",
+ "measured_z18": {
+  "punjab": {
+   "cover": 0.974,
+   "shape": 0.725,
+   "ref_iou_16": 0.723,
+   "ref_ok": "12/16",
+   "wall_s": 27.0
+  },
+  "myanmar": {
+   "cover": 0.886,
+   "shape": 0.62,
+   "wall_s": 50.7
+  },
+  "okara": {
+   "cover": 0.967,
+   "shape": 0.675,
+   "wall_s": 117.1
+  },
+  "suphanburi": {
+   "cover": 0.969,
+   "shape": 0.575,
+   "wall_s": 97.8
+  },
+  "total_wall_min": 4.9
+ },
+ "best_quality_variant_n1": "same without --crop-downscale 2: Punjab ref 0.759 (14/16), shape 0.726; about 2x slower",
+ "myanmar_note": "MobileSAM merges neighbouring paddies in Myanmar (shape 0.62 vs SAM 2.1 0.737); use SAM 2.1 tiny there",
+ "zoom_result": "z18 best; z17 much worse (Punjab ref 0.505); z19 Punjab ref 0.767 but Myanmar/Okara/Suphan Buri worse and 3.5x slower",
+ "results": "D:\\syed_ahmad\\delineation_handover\\MobileSAM_TESTS_2026-12-14\\ (results.tsv, n5_.../z17|z18|z19/<site>/)"
+}
